@@ -321,11 +321,7 @@ function toggle(id) {
   changed(); if (on) play();
 }
 function load(m) { mix = clean(m); changed(); play(); }
-function clear() {
-  const was = { mix, playing, left: remain() };
-  mix = {}; changed();
-  toast('Tout est effacé.', 'Annuler', () => { mix = was.mix; left = was.left; changed(); if (was.playing) play(); });
-}
+function clear() { mix = {}; changed(); }
 function setTimer(m) { minutes = m; left = m * 60; put('minutes', m); if (playing) engine.plan(left); timerUi(); ui(); }
 function extend() { if (!minutes) return; left = Math.min(43200, remain() + 900); if (playing) engine.plan(left); ui(); }
 
@@ -335,12 +331,7 @@ const dur = m => !m ? 'Sans fin' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} 
 const names = m => Object.keys(m).map(k => SOUNDS[k].name).join(', ');
 const waiting = new Set();
 function busy(id, on) { on ? waiting.add(id) : waiting.delete(id); document.querySelector(`[data-s="${id}"]`)?.classList.toggle('load', on); }
-let toastT;
-function toast(t, label, act) {
-  const box = $('toast'), hide = () => box.classList.remove('show'); box.textContent = t;
-  if (label) { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { hide(); act(); }; box.append(b); }
-  box.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(hide, label ? 8000 : 5000);
-}
+let toastT; function toast(t) { $('toast').textContent = t; $('toast').classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('show'), 5000); }
 
 $('sounds').innerHTML = GROUPS.map(([g, l], i) => `<section aria-labelledby="g${i}"><h2 id="g${i}">${g}</h2><div class="grid">${l.map(([id, n, ic]) =>
   `<div class="s" data-s="${id}"><button aria-pressed="false">${svg(P[ic])}<span>${n}</span></button><input type="range" id="v-${id}" min="5" max="100" aria-label="Volume, ${n}"></div>`).join('')}</div></section>`).join('');
@@ -373,33 +364,30 @@ $('mixes').addEventListener('click', e => {
 
 const chips = (box, key, list, text) => { $(box).innerHTML = list.map(m => `<button data-${key}="${m}">${text(m)}</button>`).join(''); };
 const press = (box, v) => { for (const b of $(box).children) b.setAttribute('aria-pressed', +Object.values(b.dataset)[0] === v); };
-chips('mins', 'm', [15, 30, 45, 60, 90, 120, 480, 0], dur); chips('fades', 'f', [1, 3, 5, 10], m => `${m} min`);
+chips('mins', 'm', [15, 30, 60, 120, 480, 0], dur); chips('fades', 'f', [1, 3, 5, 10], m => `${m} min`);
 
-// Roulettes : on fait défiler, la valeur au centre est choisie.
-const ROW = 44, wheels = [['wh', 12], ['wm', 59]].map(([id, max]) => {
-  const w = $(id); w.innerHTML = Array.from({ length: max + 1 }, (_, i) => `<i>${id === 'wm' ? String(i).padStart(2, '0') : i}</i>`).join('');
-  w.setAttribute('aria-valuemax', max);
-  let t; const val = () => Math.max(0, Math.min(max, Math.round(w.scrollTop / ROW)));
-  const settle = () => {
-    if (!touched) return;
-    const m = Math.max(1, Math.min(720, wheels[0].val() * 60 + wheels[1].val()));
-    if (m !== minutes) setTimer(m); else timerUi();
-  };
-  w.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(settle, 220); }, { passive: true });
-  for (const e of ['pointerdown', 'touchstart', 'wheel']) w.addEventListener(e, () => { touched = true; }, { passive: true });
-  w.addEventListener('click', e => { if (e.target.tagName === 'I') w.scrollTo({ top: [...w.children].indexOf(e.target) * ROW, behavior: 'smooth' }); });
-  w.addEventListener('keydown', e => { const d = { ArrowUp: -1, ArrowDown: 1, PageUp: -10, PageDown: 10 }[e.key]; if (!d) return; e.preventDefault(); touched = true; w.scrollTop = (val() + d) * ROW; });
-  return { w, val, go: v => { if (val() !== v || w.scrollTop % ROW) w.scrollTop = v * ROW; } };
-});
-let touched = false;
+// − et + : par 5 minutes jusqu'à 1 h, puis par 15. Garder le doigt appuyé fait défiler.
+function step(d) {
+  const s = d > 0 ? (minutes < 60 ? 5 : 15) : (minutes <= 60 ? 5 : 15);
+  const m = !minutes ? (d > 0 ? 15 : 0) : d > 0 ? Math.min(720, Math.floor(minutes / s) * s + s) : Math.max(5, Math.ceil(minutes / s) * s - s);
+  if (m && m !== minutes) setTimer(m);
+}
+for (const [id, d] of [['less', -1], ['plus', 1]]) {
+  const b = $(id); let t, held = false; const stop = () => clearTimeout(t);
+  b.addEventListener('pointerdown', () => { held = false; const again = () => { held = true; step(d); t = setTimeout(again, 130); }; stop(); t = setTimeout(again, 500); });
+  for (const e of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(e, stop);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+  b.addEventListener('click', () => { if (!held) step(d); held = false; });
+}
 function timerUi() {
   press('mins', minutes); press('fades', fadeMin);
-  const m = minutes || 30, hm = [Math.floor(m / 60), m % 60];
-  wheels.forEach(({ w, go }, i) => { go(hm[i]); w.setAttribute('aria-valuenow', hm[i]); }); $('wheels').classList.toggle('off', !minutes);
-  const f = Math.round(fadeLen());
-  $('fnote').textContent = !minutes ? 'Le son continue jusqu\'à ce que tu le mettes en pause.' : `Le volume baisse pendant les ${f >= 120 ? String(Math.round(f / 6) / 10).replace('.', ',') + ' dernières minutes' : f + ' dernières secondes'}, puis le son s'arrête. Le tonnerre s'efface juste avant la pluie.`;
+  $('big').textContent = dur(minutes); $('less').disabled = !minutes || minutes <= 5; $('plus').disabled = minutes >= 720;
 }
-$('mins').addEventListener('click', e => { const m = e.target.dataset.m; if (m != null) { touched = false; setTimer(+m); } });
+function timerNote() {
+  const r = remain(), e = new Date(Date.now() + r * 1000);
+  return !minutes ? 'Le son joue jusqu\'à ce que tu le mettes en pause.' : playing ? `Le son s'arrêtera vers ${e.getHours()} h ${String(e.getMinutes()).padStart(2, '0')}.` : 'Le son baisse doucement, puis s\'arrête.';
+}
+$('mins').addEventListener('click', e => { const m = e.target.dataset.m; if (m != null) setTimer(+m); });
 $('fades').addEventListener('click', e => { const f = e.target.dataset.f; if (!f) return; const r = remain(); fadeMin = +f; put('fade', fadeMin); if (playing && minutes) engine.plan(r); timerUi(); });
 
 function ui() {
@@ -407,7 +395,7 @@ function ui() {
   const set = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
   for (const [b, i] of [['play', 'picon'], ['nplay', 'nicon']]) { $(b).setAttribute('aria-label', playing ? 'Pause' : 'Lecture'); $(i).setAttribute('d', playing ? 'M7 5h3.500v14H7zM13.500 5H17v14h-3.500z' : 'M8 5v14l11-7z'); }
   const time = minutes ? (playing || Math.abs(left - minutes * 60) > 1 ? mmss(r) : dur(minutes)) : 'Sans fin';
-  set('tlabel', time); set('ntime', time); $('more').disabled = $('nmore').disabled = !minutes;
+  set('tlabel', time); set('ntime', time); $('more').disabled = $('nmore').disabled = !minutes; $('night').disabled = !n; set('tnote', timerNote());
   const t = !n ? 'Touche un son pour commencer' : !playing ? `En pause, ${n} ${s}` : waiting.size ? 'Préparation du son' : minutes && r <= fadeLen() ? 'Le son baisse doucement' : `${n} ${s} en lecture`;
   set('status', t); set('nstate', t);
   const again = !n && Object.keys(last).length > 0;
@@ -428,7 +416,7 @@ setInterval(() => {
 }, 500);
 
 $('play').onclick = () => playing ? pause() : play();
-$('timer').onclick = () => { touched = false; $('dtimer').showModal(); timerUi(); };
+$('timer').onclick = () => { timerUi(); $('dtimer').showModal(); };
 $('more').onclick = $('nmore').onclick = extend;
 $('resume').onclick = play; $('clear').onclick = clear;
 // Écran de nuit : noir, il s'assombrit encore après quelques secondes sans toucher.

@@ -1,5 +1,5 @@
 // Garde l'application et les sons sur le téléphone pour un usage hors ligne.
-const SHELL = 'app-2', SONS = 'sons-1';
+const SHELL = 'app-3', SONS = 'sons-1';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'font.woff2', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))); });
 self.addEventListener('activate', e => e.waitUntil((async () => {

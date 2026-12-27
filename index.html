@@ -74,14 +74,9 @@
 
 <dialog id="dtimer" aria-labelledby="ht">
   <h2 id="ht">Arrêter le son après</h2>
-  <div id="wheels">
-    <div class="wheel" id="wh" tabindex="0" role="spinbutton" aria-label="Heures" aria-valuemin="0"></div><span>h</span>
-    <div class="wheel" id="wm" tabindex="0" role="spinbutton" aria-label="Minutes" aria-valuemin="0"></div><span>min</span>
-  </div>
+  <div id="pick"><button id="less" aria-label="Moins de temps"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><output id="big" aria-live="polite">30 min</output><button id="plus" aria-label="Plus de temps"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button></div>
   <div class="chips" id="mins"></div>
-  <h3 id="hf">Baisse progressive</h3>
-  <div class="chips" id="fades" role="group" aria-labelledby="hf"></div>
-  <p class="note" id="fnote"></p>
+  <p class="note" id="tnote"></p>
   <button class="done">Terminé</button>
 </dialog>
 
@@ -106,6 +101,8 @@
 <dialog id="dopt" aria-labelledby="ho">
   <h2 id="ho">Réglages</h2>
   <label class="switch" for="safe"><span><b>Mode renforcé</b><br>À activer si le son se coupe quand l'écran se verrouille. Chaque changement de son prend alors quelques secondes.</span><input id="safe" type="checkbox" role="switch"></label>
+  <h3 id="hf">Baisse du son avant l'arrêt</h3>
+  <div class="chips four" id="fades" role="group" aria-labelledby="hf"></div>
   <h3>Origine des sons</h3>
   <p class="note">Enregistrements découpés et mis au même niveau. La grêle combine des impacts créés par ordinateur et une vraie pluie.</p>
   <ul id="credits"></ul>
