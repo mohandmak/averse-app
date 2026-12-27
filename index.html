@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Averse</title>
+<meta name="claude:search" content="Mélangeur de sons de pluie, d'orage, de vent et de grêle pour s'endormir. On touche des sons, on règle leur volume, on choisit une minuterie et le son baisse doucement avant de s'arrêter. Paysage de nuit bleu-vert avec une maison éclairée sous la pluie. Sleep sounds, white noise, rain sounds, minuterie de sommeil.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1c21">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Averse">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <svg id="land" viewBox="0 0 800 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1c21"/><stop offset="1" stop-color="#3b6a70"/></linearGradient>
+      <linearGradient id="far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f5960"/><stop offset="1" stop-color="#264a51"/></linearGradient>
+      <linearGradient id="mid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e4047"/><stop offset="1" stop-color="#17343a"/></linearGradient>
+      <radialGradient id="glow"><stop offset="0" stop-color="#ffc2a1" stop-opacity=".5"/><stop offset="1" stop-color="#ffc2a1" stop-opacity="0"/></radialGradient>
+      <radialGradient id="halo"><stop offset="0" stop-color="#cfe8e1" stop-opacity=".4"/><stop offset="1" stop-color="#cfe8e1" stop-opacity="0"/></radialGradient>
+      <path id="pine" d="M0-92 15-60 9-62 24-34 15-37 32-4H4V8h-8v-12h-28l17-33-9 3 15-28-6 2z"/>
+    </defs>
+    <path fill="url(#sky)" d="M0 0h800v420H0z"/>
+    <g id="stars" fill="#cfe8e1"></g>
+    <circle cx="560" cy="120" r="120" fill="url(#halo)"/><circle cx="560" cy="120" r="30" fill="#dcefe9"/><circle cx="549" cy="113" r="26" fill="#c3ded8" opacity=".5"/>
+    <g id="clouds">
+      <path fill="#23474e" d="M430 150c4-26 38-34 56-16 12-30 62-32 76-2 26-14 58 2 58 24 30-4 44 26 20 34H420c-28-6-20-40 10-40z"/>
+      <path fill="#1b3a41" d="M80 128c0-30 44-42 64-18 16-38 82-34 92 6 30-14 62 6 58 32 28 2 30 34 4 36H70c-34-4-26-52 10-56z"/>
+    </g>
+    <path fill="url(#far)" d="M0 268c70-40 120-46 190-20s130 22 210-18 150-34 220-2 120 28 180 4v188H0z"/>
+    <path fill="url(#mid)" d="M0 322c90-34 190-40 300-14s210 26 300-6 140-24 200-8v126H0z"/>
+    <g fill="#12292f"><use href="#pine" x="0" transform="translate(262 336) scale(.62)"/><use href="#pine" transform="translate(296 342) scale(.8)"/><use href="#pine" transform="translate(566 338) scale(.9)"/><use href="#pine" transform="translate(604 334) scale(.66)"/><use href="#pine" transform="translate(96 338) scale(.8)"/><use href="#pine" transform="translate(706 330) scale(.8)"/></g>
+    <ellipse cx="430" cy="352" rx="170" ry="70" fill="url(#glow)"/>
+    <path fill="#0f252a" d="M348 288h152v78H348z"/><path fill="#0a1a1e" d="M452 288h48v78h-48z"/>
+    <path fill="#0a1a1e" d="M330 292l42-52h112l36 52z"/><path fill="#2c545b" d="M372 240h112l4 6H367z"/>
+    <path fill="#12292f" d="M462 220h18v32h-18z"/>
+    <path fill="#ffc2a1" d="M370 308h34v28h-34z"/><path fill="#0f252a" d="M385.500 308h3v28h-3zM370 320.500h34v3h-34z"/>
+    <path fill="#ffc2a1" opacity=".8" d="M422 312h18v54h-18z"/><path fill="#0f252a" d="M425 315h12v51h-12z"/>
+    <path fill="#0e2227" d="M0 372c120-20 250-18 400-8s280 6 400-10v66H0z"/>
+  </svg>
+  <canvas id="rain" aria-hidden="true"></canvas>
+  <div class="top"><h1>Averse</h1><p id="status" role="status">Prêt à jouer</p></div>
+</header>
+
+<main>
+  <p id="install" hidden><span>Pour l'avoir comme une app : dans Safari, touche <svg viewBox="0 0 24 24" aria-label="Partager"><path d="M12 15V3m-4 4 4-4 4 4M7 11H5v10h14V11h-2"/></svg> puis « Sur l'écran d'accueil ».</span><button id="noinstall" aria-label="Masquer ce conseil"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></p>
+  <div id="bar">
+    <button id="resume" hidden><b>Reprendre ma dernière nuit</b><small id="lastmix"></small></button>
+    <p id="hint">Touche un son, il démarre aussitôt.</p>
+    <p id="sum" hidden></p><button id="clear" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>Tout effacer</button>
+  </div>
+  <section aria-labelledby="hm"><h2 id="hm">Mélanges</h2><div id="mixes"></div></section>
+  <div id="sounds"></div>
+  <footer>
+    <button id="opt" class="link">Réglages et crédits</button>
+    <p id="offline"></p>
+  </footer>
+</main>
+
+<nav aria-label="Lecture">
+  <button id="timer"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span id="tlabel">30 min</span></button>
+  <button id="more" aria-label="Ajouter 15 minutes"><b>+15</b><span>min</span></button>
+  <button id="play" aria-label="Lecture"><svg viewBox="0 0 24 24"><path id="picon" d="M8 5v14l11-7z"/></svg></button>
+  <button id="night"><svg viewBox="0 0 24 24"><path d="M20 14A8.500 8.500 0 1 1 10 4a7 7 0 0 0 10 10z"/></svg><span>Nuit</span></button>
+  <button id="save" aria-label="Enregistrer ce mélange"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-5-6 5z"/></svg><span>Garder</span></button>
+</nav>
+<div id="toast" role="alert"></div>
+
+<dialog id="dtimer" aria-labelledby="ht">
+  <h2 id="ht">Arrêter le son après</h2>
+  <div id="wheels">
+    <div class="wheel" id="wh" tabindex="0" role="spinbutton" aria-label="Heures" aria-valuemin="0"></div><span>h</span>
+    <div class="wheel" id="wm" tabindex="0" role="spinbutton" aria-label="Minutes" aria-valuemin="0"></div><span>min</span>
+  </div>
+  <div class="chips" id="mins"></div>
+  <h3 id="hf">Baisse progressive</h3>
+  <div class="chips" id="fades" role="group" aria-labelledby="hf"></div>
+  <p class="note" id="fnote"></p>
+  <button class="done">Terminé</button>
+</dialog>
+
+<dialog id="dnight" aria-label="Écran de nuit">
+  <p id="ntime"></p><p id="nstate"></p>
+  <div><button id="nmore" aria-label="Ajouter 15 minutes">+15 min</button><button id="nplay" aria-label="Pause"><svg viewBox="0 0 24 24"><path id="nicon" d="M8 5v14l11-7z"/></svg></button><button class="done">Quitter</button></div>
+</dialog>
+
+<dialog id="dsave" aria-labelledby="hs">
+  <h2 id="hs">Enregistrer ce mélange</h2>
+  <p class="note" id="smix"></p>
+  <label for="mname">Nom</label><input id="mname" maxlength="28" autocomplete="off" placeholder="Ma nuit de pluie">
+  <button id="dosave" class="main">Enregistrer</button><button class="done">Annuler</button>
+</dialog>
+
+<dialog id="dmix" aria-labelledby="hd">
+  <h2 id="hd">Mélange</h2>
+  <label for="rname">Nom</label><input id="rname" maxlength="28" autocomplete="off">
+  <button id="dorename" class="main">Renommer</button><button id="dodelete">Supprimer</button><button class="done">Annuler</button>
+</dialog>
+
+<dialog id="dopt" aria-labelledby="ho">
+  <h2 id="ho">Réglages</h2>
+  <label class="switch" for="safe"><span><b>Mode renforcé</b><br>À activer si le son se coupe quand l'écran se verrouille. Chaque changement de son prend alors quelques secondes.</span><input id="safe" type="checkbox" role="switch"></label>
+  <h3>Origine des sons</h3>
+  <p class="note">Enregistrements découpés et mis au même niveau. La grêle combine des impacts créés par ordinateur et une vraie pluie.</p>
+  <ul id="credits"></ul>
+  <button class="done">Fermer</button>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>
